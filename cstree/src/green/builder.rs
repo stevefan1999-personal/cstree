@@ -1,9 +1,9 @@
 extern crate alloc;
 
-use core::hash::{Hash, Hasher};
+use core::hash::{BuildHasher, Hash, Hasher};
 
 use alloc::vec::Vec;
-use hashbrown::HashMap;
+use hashbrown::{HashMap, HashTable};
 use rustc_hash::{FxBuildHasher, FxHasher};
 
 type FxHashMap<K, V> = HashMap<K, V, FxBuildHasher>;
@@ -30,7 +30,7 @@ const CHILDREN_CACHE_THRESHOLD: usize = 3;
 /// You can re-use the same cache for multiple similar trees with [`GreenNodeBuilder::with_cache`].
 #[derive(Debug)]
 pub struct NodeCache<'i, I = TokenInterner> {
-    nodes:    FxHashMap<GreenNodeHead, GreenNode>,
+    nodes:    HashTable<GreenNode>,
     tokens:   FxHashMap<GreenTokenData, GreenToken>,
     interner: MaybeOwned<'i, I>,
 }
@@ -61,7 +61,7 @@ impl NodeCache<'static> {
     /// ```
     pub fn new() -> Self {
         Self {
-            nodes:    FxHashMap::default(),
+            nodes:    HashTable::new(),
             tokens:   FxHashMap::default(),
             interner: MaybeOwned::Owned(new_interner()),
         }
@@ -108,7 +108,7 @@ where
     #[inline]
     pub fn with_interner(interner: &'i mut I) -> Self {
         Self {
-            nodes:    FxHashMap::default(),
+            nodes:    HashTable::new(),
             tokens:   FxHashMap::default(),
             interner: MaybeOwned::Borrowed(interner),
         }
@@ -145,7 +145,7 @@ where
     #[inline]
     pub fn from_interner(interner: I) -> Self {
         Self {
-            nodes:    FxHashMap::default(),
+            nodes:    HashTable::new(),
             tokens:   FxHashMap::default(),
             interner: MaybeOwned::Owned(interner),
         }
@@ -230,10 +230,17 @@ where
             text_len,
             child_hash,
         };
-        self.nodes
-            .entry(head)
-            .or_insert_with_key(|head| GreenNode::from_head_and_children(head.clone(), children))
-            .clone()
+        let hash = FxBuildHasher.hash_one(&head);
+        if let Some(node) = self.nodes.find(hash, |node| {
+            node.data.header.header == head && node.children().eq(children.as_slice().iter().map(GreenElement::as_ref))
+        }) {
+            return node.clone();
+        }
+        let node = GreenNode::from_head_and_children(head, children);
+        self.nodes.insert_unique(hash, node.clone(), |node| {
+            FxBuildHasher.hash_one(&node.data.header.header)
+        });
+        node
     }
 
     fn token<S: Syntax>(&mut self, kind: S, text: Option<TokenKey>, len: u32) -> GreenToken {

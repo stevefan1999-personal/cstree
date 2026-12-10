@@ -1,4 +1,5 @@
 mod basic;
+mod cache_collisions;
 #[cfg(feature = "derive")]
 mod regressions;
 mod rollback;
