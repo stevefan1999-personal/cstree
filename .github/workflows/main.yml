@@ -30,6 +30,7 @@ jobs:
   test:
     name: Test ${{ matrix.rust }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
 
     strategy:
       fail-fast: false
@@ -82,6 +83,7 @@ jobs:
   clippy:
     name: Clippy
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     env:
       RUSTFLAGS: -Dwarnings
@@ -96,6 +98,7 @@ jobs:
   rustfmt:
     name: Rustfmt
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v4
@@ -108,6 +111,7 @@ jobs:
   rustdoc:
     name: Check doc links
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       RUSTDOCFLAGS: -Dwarnings --cfg doc_cfg
 
@@ -121,6 +125,7 @@ jobs:
   miri-test:
     name: Miri ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     
     strategy:
       fail-fast: false
@@ -140,6 +145,7 @@ jobs:
   sanitizers:
     name: ${{ matrix.sanitizer }} sanitizer
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
