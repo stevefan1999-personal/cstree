@@ -1,0 +1,47 @@
+error[E0277]: `Rc<String>` cannot be sent between threads safely
+  --> tests/ui/thread_safety/non_send_resolver.rs:26:54
+   |
+26 |     SyntaxNode::<Kind>::new_root_with_resolver(tree, LocalResolver(Rc::new("text".into())));
+   |     ------------------------------------------       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Rc<String>` cannot be sent between threads safely
+   |     |
+   |     required by a bound introduced by this call
+   |
+   = help: within `LocalResolver`, the trait `Send` is not implemented for `Rc<String>`
+note: required because it appears within the type `LocalResolver`
+  --> tests/ui/thread_safety/non_send_resolver.rs:16:22
+   |
+16 | struct LocalResolver(Rc<String>);
+   |                      ^^^^^^^^^^ required by this field
+note: required by a bound in `SyntaxNode::<S, D>::new_root_with_resolver`
+  --> $WORKSPACE/cstree/src/syntax/node.rs
+   |
+   | impl<S: Syntax, D> SyntaxNode<S, D> {
+...
+   |     pub fn new_root_with_resolver(
+   |         green: GreenNode,
+   |         resolver: impl Resolver<TokenKey> + Send + Sync + 'static,
+   |                                             ^^^^ required by this bound in `SyntaxNode::<S, D>::new_root_with_resolver`
+
+error[E0277]: `Rc<String>` cannot be shared between threads safely
+  --> tests/ui/thread_safety/non_send_resolver.rs:26:54
+   |
+26 |     SyntaxNode::<Kind>::new_root_with_resolver(tree, LocalResolver(Rc::new("text".into())));
+   |     ------------------------------------------       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Rc<String>` cannot be shared between threads safely
+   |     |
+   |     required by a bound introduced by this call
+   |
+   = help: within `LocalResolver`, the trait `Sync` is not implemented for `Rc<String>`
+note: required because it appears within the type `LocalResolver`
+  --> tests/ui/thread_safety/non_send_resolver.rs:16:22
+   |
+16 | struct LocalResolver(Rc<String>);
+   |                      ^^^^^^^^^^ required by this field
+note: required by a bound in `SyntaxNode::<S, D>::new_root_with_resolver`
+  --> $WORKSPACE/cstree/src/syntax/node.rs
+   |
+   | impl<S: Syntax, D> SyntaxNode<S, D> {
+...
+   |     pub fn new_root_with_resolver(
+   |         green: GreenNode,
+   |         resolver: impl Resolver<TokenKey> + Send + Sync + 'static,
+   |                                                    ^^^^ required by this bound in `SyntaxNode::<S, D>::new_root_with_resolver`

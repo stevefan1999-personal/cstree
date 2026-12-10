@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+ * Syntax nodes require `Send + Sync` data before they can cross threads. Attached resolvers must also implement both traits.
+
 ## `v0.14.0`
 
  * `cstree` now supports `no_std` by adding the dependency with `default-features = false`, which disables the newly introduced `std` feature (enabled by default).

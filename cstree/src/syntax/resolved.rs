@@ -298,13 +298,13 @@ macro_rules! forward_node {
 
 impl<S: Syntax, D> ResolvedNode<S, D> {
     /// Returns the [`Resolver`] associated with this tree.
-    pub fn resolver(&self) -> &AllocArc<dyn Resolver<TokenKey>> {
+    pub fn resolver(&self) -> &AllocArc<dyn Resolver<TokenKey> + Send + Sync> {
         self.syntax.resolver().unwrap()
     }
 
     /// See [`SyntaxNode::new_root_with_resolver`].
     #[inline]
-    pub fn new_root_with_resolver(green: GreenNode, resolver: impl Resolver<TokenKey> + 'static) -> Self {
+    pub fn new_root_with_resolver(green: GreenNode, resolver: impl Resolver<TokenKey> + Send + Sync + 'static) -> Self {
         SyntaxNode::new_root_with_resolver(green, resolver)
     }
 
@@ -530,7 +530,7 @@ impl<S: Syntax, D> ResolvedNode<S, D> {
 
 impl<S: Syntax, D> ResolvedToken<S, D> {
     /// Returns the [`Resolver`] associated with this tree.
-    pub fn resolver(&self) -> &AllocArc<dyn Resolver<TokenKey>> {
+    pub fn resolver(&self) -> &AllocArc<dyn Resolver<TokenKey> + Send + Sync> {
         self.syntax.resolver().unwrap()
     }
 

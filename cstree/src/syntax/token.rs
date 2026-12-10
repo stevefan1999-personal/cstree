@@ -113,7 +113,7 @@ impl<S: Syntax, D> SyntaxToken<S, D> {
 
     /// If there is a resolver associated with this tree, returns it.
     #[inline]
-    pub fn resolver(&self) -> Option<&AllocArc<dyn Resolver<TokenKey>>> {
+    pub fn resolver(&self) -> Option<&AllocArc<dyn Resolver<TokenKey> + Send + Sync>> {
         self.parent.resolver()
     }
 

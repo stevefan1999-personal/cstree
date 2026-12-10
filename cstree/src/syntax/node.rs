@@ -34,8 +34,10 @@ pub struct SyntaxNode<S: Syntax, D: 'static = ()> {
     data: NonNull<NodeData<S, D>>,
 }
 
-unsafe impl<S: Syntax, D: 'static> Send for SyntaxNode<S, D> {}
-unsafe impl<S: Syntax, D: 'static> Sync for SyntaxNode<S, D> {}
+// Cloned nodes share data and may drop it on another thread. Root resolvers
+// carry the same Send + Sync requirements.
+unsafe impl<S: Syntax, D: Send + Sync + 'static> Send for SyntaxNode<S, D> {}
+unsafe impl<S: Syntax, D: Send + Sync + 'static> Sync for SyntaxNode<S, D> {}
 
 impl<S: Syntax, D> SyntaxNode<S, D> {
     /// Writes this node's [`Debug`](fmt::Debug) representation into the given `target`.
@@ -111,7 +113,7 @@ impl<S: Syntax, D> SyntaxNode<S, D> {
     }
 
     /// If there is a resolver associated with this tree, returns it.
-    pub fn resolver(&self) -> Option<&AllocArc<dyn Resolver<TokenKey>>> {
+    pub fn resolver(&self) -> Option<&AllocArc<dyn Resolver<TokenKey> + Send + Sync>> {
         match &self.root().data().kind {
             Kind::Root(_, resolver) => resolver.as_ref(),
             _ => unreachable!(),
@@ -238,7 +240,7 @@ impl<S: Syntax, D> Hash for SyntaxNode<S, D> {
 }
 
 enum Kind<S: Syntax, D: 'static> {
-    Root(GreenNode, Option<AllocArc<dyn Resolver<TokenKey>>>),
+    Root(GreenNode, Option<AllocArc<dyn Resolver<TokenKey> + Send + Sync>>),
     Child {
         parent: SyntaxNode<S, D>,
         index:  u32,
@@ -305,7 +307,7 @@ impl<S: Syntax, D> SyntaxNode<S, D> {
         Self { data }
     }
 
-    fn make_new_root(green: GreenNode, resolver: Option<AllocArc<dyn Resolver<TokenKey>>>) -> Self {
+    fn make_new_root(green: GreenNode, resolver: Option<AllocArc<dyn Resolver<TokenKey> + Send + Sync>>) -> Self {
         let ref_count = Box::new(AtomicU32::new(1));
         let n_children = green.children().count();
         let data = NodeData::new(
@@ -349,8 +351,11 @@ impl<S: Syntax, D> SyntaxNode<S, D> {
     /// assert_eq!(root.text(), "content");
     /// ```
     #[inline]
-    pub fn new_root_with_resolver(green: GreenNode, resolver: impl Resolver<TokenKey> + 'static) -> ResolvedNode<S, D> {
-        let ptr: AllocArc<dyn Resolver<TokenKey>> = AllocArc::new(resolver);
+    pub fn new_root_with_resolver(
+        green: GreenNode,
+        resolver: impl Resolver<TokenKey> + Send + Sync + 'static,
+    ) -> ResolvedNode<S, D> {
+        let ptr: AllocArc<dyn Resolver<TokenKey> + Send + Sync> = AllocArc::new(resolver);
         ResolvedNode {
             syntax: SyntaxNode::make_new_root(green, Some(ptr)),
         }
