@@ -35,9 +35,9 @@
 //!   the fly on each traversal of the tree. Apart from the trade-off discussed
 //!   [here](https://github.com/rust-analyzer/rust-analyzer/blob/master/docs/dev/syntax.md#memoized-rednodes),
 //!   this helps to achieve good tree traversal speed while helping to provide the following:
-//! - Syntax (red) nodes are `Send` and `Sync`, allowing to share realized trees across threads. This is achieved by
-//!   atomically reference counting syntax trees as a whole, which also gets rid of the need to reference count
-//!   individual nodes.
+//! - Syntax (red) nodes are `Send` and `Sync` when their custom data implements both traits, allowing to share realized
+//!   trees across threads. This is achieved by atomically reference counting syntax trees as a whole, which also gets
+//!   rid of the need to reference count individual nodes.
 //! - [`SyntaxNode`](syntax::SyntaxNode)s can hold custom data.
 //! - `cstree` trees are trees over interned strings. This means `cstree` will deduplicate the text of tokens with the
 //!   same source string, such as identifiers with the same name. In this position, `rowan` stores each token's text
@@ -59,13 +59,13 @@
 //! - `std` (enabled by default) - Support for standard library features
 //! - `derive` - Adds support for deriving the `Syntax` trait
 //! - `serialize` - Implements `serde::{De,}Serialize` for CSTs
-//! - `lasso` - Allows using interners from the `lasso` crate for green trees.
+//! - `lasso_compat` - Allows using interners from the `lasso` crate for green trees. Requires `std`.
 //!   - When enabled, `cstree`'s default interners will use `lasso` internally, too.
 //! - `multi_threaded_interning` - Additionally provide threadsafe interner types.
 //!   - Where applicable (and if the corresponding features are selected), enabling this feature will also make `cstree`
 //!     provide compatibility implementations for multi-threaded interners from other crates.
-//!   - Enabling this feature will automatically enable the `lasso` feature, as the multi-threaded interners are backed
-//!     by `lasso`.
+//!   - Enabling this feature will automatically enable `lasso_compat`, as the multi-threaded interners are backed by
+//!     `lasso`.
 //!
 //! ## Getting Started
 //! If you're looking at `cstree`, you're probably looking at or already writing a parser and are considering using

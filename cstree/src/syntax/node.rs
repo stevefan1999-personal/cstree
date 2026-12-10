@@ -21,7 +21,10 @@ use core::{
     ptr::{self, NonNull},
     sync::atomic::{AtomicU32, Ordering},
 };
+#[cfg(feature = "std")]
 use parking_lot::RwLock;
+#[cfg(not(feature = "std"))]
+use spin::RwLock;
 use triomphe::Arc;
 
 /// Inner syntax tree node.

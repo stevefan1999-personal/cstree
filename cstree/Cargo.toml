@@ -12,9 +12,11 @@ readme.workspace       = true
 rust-version.workspace = true
 
 [dependencies]
-text-size   = "1.1.1"
+# The released text-size still requires std; pin its allocator-only compatibility fix.
+text-size   = { version = "1.1.1", git = "https://github.com/stevefan1999-personal/text-size", rev = "a3453e6f10752f08bd2151dd9407cbe746cf903e" }
 rustc-hash  = { version = "2.1.1", default-features = false }
-parking_lot = "0.12.4"
+parking_lot = { version = "0.12.4", optional = true }
+spin = { version = "=0.12.3", default-features = false, features = ["rwlock"] }
 
 # Arc
 triomphe = { version = "0.1.14", default-features = false, features = ["stable_deref_trait"] }
@@ -60,7 +62,7 @@ harness = false
 
 [features]
 default = ["std"]
-std = ["triomphe/std"]
+std = ["triomphe/std", "dep:parking_lot"]
 # Derive macro for `Syntax`
 derive = ["dep:cstree_derive"]
 # Implementations of `serde::{De,}Serialize` for CSTrees.
@@ -68,6 +70,8 @@ serialize = ["serde", "lasso?/serialize", "triomphe/serde"]
 # Interoperability with the `lasso` interning crate.
 # When enabled, `cstree`'s default interners will use `lasso` internally, too.
 lasso_compat = ["lasso"]
+# Preserve the legacy dependency feature without silently requiring std.
+lasso = ["dep:lasso", "std"]
 # Additionally provide threadsafe interner types. 
 # Where applicable (and if the corresponding features are selected), provide compatibility 
 # implementations for multi-thread interners from other crates.

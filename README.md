@@ -43,7 +43,7 @@ Notable differences of `cstree` compared to `rowan`:
   the fly on each traversal of the tree. Apart from the trade-off discussed
   [here](https://github.com/rust-analyzer/rust-analyzer/blob/master/docs/dev/syntax.md#memoized-rednodes),
   this helps to achieve good tree traversal speed while helping to provide the following:
-- Syntax (red) nodes are `Send` and `Sync`, allowing to share realized trees across threads. This is achieved by
+- Syntax (red) nodes are `Send` and `Sync` when their custom data implements both traits, allowing to share realized trees across threads. This is achieved by
   atomically reference counting syntax trees as a whole, which also gets rid of the need to reference count
   individual nodes.
 - `SyntaxNode`s can hold custom data.
@@ -57,8 +57,9 @@ Notable differences of `cstree` compared to `rowan`:
   still `clone` the reference to obtain an owned node, but you only pay that cost when you need to.
 - The downside of offering thread safe syntax trees is that `cstree` cannot offer any mutability API for its CSTs.
   Trees can still be updated into new trees through replacing nodes, but cannot be mutated in place.
-- `cstree` is also fully compatible with #[no_std] by disabling the std feature and including a global allocator with the alloc crate. 
-  However, disabling the `std` feature disables some optimizations that are not possible in no_std contexts.
+- Disabling default features selects `no_std` with `alloc`. Syntax nodes use spin-based locks in this mode and require atomic operations.
+  Do not acquire these locks from an interrupt that can preempt a thread holding the same lock. The `std` feature retains parking-lot locks.
+  The optional `derive` and `serialize` features support allocator-only targets. Lasso compatibility requires `std`.
 
 ## Cargo Feature Flags
 
@@ -67,11 +68,11 @@ Notable differences of `cstree` compared to `rowan`:
 - `std` (enabled by default) - Support for standard library features
 - `derive` - Adds support for deriving the `Syntax` trait
 - `serialize` - Implements `serde::{De,}Serialize` for CSTs
-- `lasso` - Allows using interners from the `lasso` crate for green trees. 
+- `lasso_compat` - Allows using interners from the `lasso` crate for green trees. Requires `std`.
   - When enabled, `cstree`'s default interners will use `lasso` internally, too.
 - `multi_threaded_interning` - Additionally provide threadsafe interner types. 
   - Where applicable (and if the corresponding features are selected), enabling this feature will also make `cstree` provide compatibility implementations for multi-threaded interners from other crates.
-  - Enabling this feature will automatically enable the `lasso` feature, as the multi-threaded interners are backed by `lasso`.
+  - Enabling this feature will automatically enable `lasso_compat`, as the multi-threaded interners are backed by `lasso`.
 
 ## Getting Started
 

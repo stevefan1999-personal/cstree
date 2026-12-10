@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+ * Green node caches compare child content before reusing nodes with matching hashes.
+ * Allocator-only builds use spin-based locks and a `no_std` text-size dependency. Lasso compatibility explicitly enables `std`.
  * Syntax nodes require `Send + Sync` data before they can cross threads. Attached resolvers must also implement both traits.
 
 ## `v0.14.0`

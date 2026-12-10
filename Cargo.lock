@@ -224,6 +224,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_test",
+ "spin",
  "text-size",
  "triomphe",
 ]
@@ -653,6 +654,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "67b1b7a3b5fe4f1376887184045fcf45c69e92af734b7aaddc05fb777b6fbd03"
 
 [[package]]
+name = "spin"
+version = "0.12.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0134f9043ed38b087ac4f7d4af44c79e2c9e5094421fe3164f435ce585953b10"
+
+[[package]]
 name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -687,8 +694,7 @@ dependencies = [
 [[package]]
 name = "text-size"
 version = "1.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f18aa187839b2bdb1ad2fa35ead8c4c2976b64e4363c386d45ac0f7ee85c9233"
+source = "git+https://github.com/stevefan1999-personal/text-size?rev=a3453e6f10752f08bd2151dd9407cbe746cf903e#a3453e6f10752f08bd2151dd9407cbe746cf903e"
 
 [[package]]
 name = "tinytemplate"
