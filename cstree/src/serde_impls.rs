@@ -10,7 +10,7 @@ use crate::{
     util::NodeOrToken,
 };
 extern crate alloc;
-use alloc::{collections::VecDeque, vec::Vec};
+use alloc::{borrow::Cow, collections::VecDeque, vec::Vec};
 use core::{fmt, marker::PhantomData};
 use serde::{
     Deserialize,
@@ -62,7 +62,7 @@ macro_rules! gen_serialize {
 
                 Some(Event::EnterNode($l::into_raw(node.kind()), has_data))
             }
-            WalkEvent::Enter(NodeOrToken::Token(tok)) => Some(Event::Token($l::into_raw(tok.kind()), tok.resolve_text($resolver))),
+            WalkEvent::Enter(NodeOrToken::Token(tok)) => Some(Event::Token($l::into_raw(tok.kind()), Cow::Borrowed(tok.resolve_text($resolver)))),
 
             WalkEvent::Leave(NodeOrToken::Node(_)) => Some(Event::LeaveNode),
             WalkEvent::Leave(NodeOrToken::Token(_)) => None,
@@ -86,7 +86,7 @@ enum Event<'text> {
     /// If the boolean is true, the next element inside the data list
     /// must be attached to this node.
     EnterNode(RawSyntaxKind, bool),
-    Token(RawSyntaxKind, &'text str),
+    Token(RawSyntaxKind, #[serde(borrow)] Cow<'text, str>),
     LeaveNode,
 }
 
@@ -194,7 +194,7 @@ where
                             builder.start_node(S::from_raw(kind));
                             data_indices.push_back(has_data);
                         }
-                        Event::Token(kind, text) => builder.token(S::from_raw(kind), text),
+                        Event::Token(kind, text) => builder.token(S::from_raw(kind), &text),
                         Event::LeaveNode => builder.finish_node(),
                     }
                 }

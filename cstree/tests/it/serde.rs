@@ -20,6 +20,10 @@ macro_rules! event_tokens {
     };
 
     (@token, token($kind:expr, $str:expr)) => {
+        event_tokens!(@token, token_text($kind, Token::BorrowedStr($str)))
+    };
+
+    (@token, token_text($kind:expr, $text:expr)) => {
         [
             Token::Struct { name: "Event", len: 2 },
             Token::BorrowedStr("t"),
@@ -27,7 +31,7 @@ macro_rules! event_tokens {
             Token::BorrowedStr("c"),
             Token::Tuple { len: 2 },
             Token::U32($kind),
-            Token::BorrowedStr($str),
+            $text,
             Token::TupleEnd,
             Token::StructEnd,
         ].as_ref()
@@ -197,7 +201,9 @@ impl PartialEq for TestNode {
                         TestNode::new(this.clone()) == TestNode::new(other.clone())
                     }
                     (NodeOrToken::Token(this), NodeOrToken::Token(other)) => {
-                        this.kind() == other.kind() && this.text_range() == other.text_range()
+                        this.kind() == other.kind()
+                            && this.text_range() == other.text_range()
+                            && this.text() == other.text()
                     }
                     _ => unreachable!(),
                 })
@@ -286,4 +292,85 @@ fn serialize_tree_without_data() {
     let tree = TestNode::new(tree);
 
     serde_test::assert_tokens(&tree, three_level_tree_tokens().as_slice());
+}
+
+#[test]
+fn token_text_roundtrips_in_json() {
+    let texts = [
+        "plain",
+        "line\nbreak",
+        "back\\slash",
+        "quoted \"text\"",
+        "Grüße 世界 🦀",
+        "",
+        "line\nbreak",
+    ];
+    let tree = build_tree(Element::Node(texts.iter().copied().map(Element::Token).collect()));
+    let serialized = serde_json::to_vec(&tree).unwrap();
+    let from_slice: ResolvedNode<String> = serde_json::from_slice(&serialized).unwrap();
+    let from_reader: ResolvedNode<String> = serde_json::from_reader(serialized.as_slice()).unwrap();
+    drop(serialized);
+
+    for deserialized in [from_slice, from_reader] {
+        let tokens: Vec<_> = deserialized
+            .children_with_tokens()
+            .map(|element| element.into_token().unwrap())
+            .collect();
+        assert_eq!(tokens.iter().map(|token| token.text()).collect::<Vec<_>>(), texts);
+        assert_eq!(tokens[1].text_key(), tokens[6].text_key());
+        assert!(tokens[1].text_key().is_some());
+        assert_eq!(TestNode::new(tree.clone()), TestNode::new(deserialized));
+    }
+}
+
+#[test]
+fn deserialize_borrowed_transient_and_owned_token_text() {
+    let text = "line\nbreak\\\"世界";
+    let tree = TestNode::new(build_tree(Element::Node(vec![Element::Token(text)])));
+
+    for token in [Token::BorrowedStr(text), Token::Str(text), Token::String(text)] {
+        let tokens = event_tokens!(
+            tuple(2),
+            seq(3),
+            node(0, false),
+            token_text(1, token),
+            leave_node(),
+            seq_end(),
+            seq(0),
+            seq_end(),
+            tuple_end()
+        );
+        serde_test::assert_de_tokens(&tree, &tokens);
+    }
+}
+
+#[test]
+fn deserialize_rejects_non_string_token_text() {
+    for text in [
+        serde_json::Value::Null,
+        serde_json::json!(42),
+        serde_json::json!(["text"]),
+    ] {
+        let serialized = serde_json::json!([
+            [
+                { "t": "EnterNode", "c": [0, false] },
+                { "t": "Token", "c": [1, text] },
+                { "t": "LeaveNode" }
+            ],
+            []
+        ]);
+        let error = serde_json::from_value::<ResolvedNode>(serialized).unwrap_err();
+        assert_eq!(error.classify(), serde_json::error::Category::Data);
+    }
+}
+
+#[test]
+fn deserialize_rejects_invalid_string_encoding() {
+    let prefix = br#"[[{"t":"EnterNode","c":[0,false]},{"t":"Token","c":[1,""#;
+    let suffix = br#""]},{"t":"LeaveNode"}],[]]"#;
+    for text in [br"\q".as_slice(), br"\uD800", b"\xff"] {
+        let serialized = [prefix.as_slice(), text, suffix.as_slice()].concat();
+        let error = serde_json::from_slice::<ResolvedNode>(&serialized).unwrap_err();
+        assert_eq!(error.classify(), serde_json::error::Category::Syntax);
+    }
 }
