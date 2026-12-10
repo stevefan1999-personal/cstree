@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - master
+      # Validate fork repairs without opening an upstream pull request.
+      - 'fix/**'
   pull_request:
   # Daily
   schedule:
